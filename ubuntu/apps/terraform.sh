@@ -9,7 +9,7 @@ sudo install -m 644 "$tmp/keyring.gpg" /usr/share/keyrings/hashicorp-archive-key
 sudo tee /etc/apt/sources.list.d/hashicorp.sources > /dev/null <<EOF
 Types: deb
 URIs: https://apt.releases.hashicorp.com
-Suites: $(lsb_release -cs)
+Suites: $(. /etc/os-release; echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
 Components: main
 Signed-By: /usr/share/keyrings/hashicorp-archive-keyring.gpg
 EOF

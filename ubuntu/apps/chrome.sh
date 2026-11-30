@@ -10,4 +10,5 @@ wget -qO "$tmp/chrome.deb" https://dl.google.com/linux/direct/google-chrome-stab
 if [ -f /etc/default/google-chrome ]; then
   sudo sed -i 's/^repo_add_once=.*/repo_add_once="true"/' /etc/default/google-chrome
 fi
-sudo apt install -y "$tmp/chrome.deb"
+# --reinstall: при той же версии apt иначе пропустит postinst, и репозиторий не вернётся
+sudo apt install -y --reinstall "$tmp/chrome.deb"
