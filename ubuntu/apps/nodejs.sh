@@ -1,12 +1,22 @@
-set -e
-#curl -fsSL https://deb.nodesource.com/setup_16.x | sudo -E bash -
-#sudo apt-get install -y nodejs
-
+#!/bin/bash
+# Node.js из NodeSource, формат deb822. Ключ качается во временный каталог: сбой не оставит пустой keyring.
+set -euo pipefail
 NODE_MAJOR=24
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
 sudo apt-get update
 sudo apt-get install -y ca-certificates curl gnupg
-sudo mkdir -p /etc/apt/keyrings
-curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | sudo gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
-echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_$NODE_MAJOR.x nodistro main" | sudo tee /etc/apt/sources.list.d/nodesource.list
+curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor > "$tmp/keyring.gpg"
+sudo install -D -m 644 "$tmp/keyring.gpg" /etc/apt/keyrings/nodesource.gpg
+sudo tee /etc/apt/sources.list.d/nodesource.sources > /dev/null <<EOF
+Types: deb
+URIs: https://deb.nodesource.com/node_$NODE_MAJOR.x
+Suites: nodistro
+Components: main
+Signed-By: /etc/apt/keyrings/nodesource.gpg
+EOF
+sudo rm -f /etc/apt/sources.list.d/nodesource.list
+
 sudo apt-get update
-sudo apt-get install nodejs -y
+sudo apt-get install -y nodejs
