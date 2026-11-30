@@ -1,15 +1,19 @@
 #!/bin/bash
 # Signal Desktop из официального репозитория (amd64). Формат deb822 (.sources) — текущая инструкция signal.org.
-set -e
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 
-# 1. Ключ подписи репозитория
-wget -qO- https://updates.signal.org/desktop/apt/keys.asc | gpg --dearmor |
-  sudo tee /usr/share/keyrings/signal-desktop-keyring.gpg > /dev/null
+# 1. Ключ и репозиторий качаем во временный каталог: сбой загрузки не оставит пустых файлов в системе
+wget -qO- https://updates.signal.org/desktop/apt/keys.asc | gpg --dearmor > "$tmp/keyring.gpg"
+wget -qO "$tmp/signal-desktop.sources" https://updates.signal.org/static/desktop/apt/signal-desktop.sources
+grep -q '^URIs:' "$tmp/signal-desktop.sources"
 
-# 2. Репозиторий (старый signal-xenial.list убираем, чтобы не было дубля)
+# 2. Ставим и убираем старый signal-xenial.list, чтобы не было дубля
+sudo install -m 644 "$tmp/keyring.gpg" /usr/share/keyrings/signal-desktop-keyring.gpg
+sudo install -m 644 "$tmp/signal-desktop.sources" /etc/apt/sources.list.d/signal-desktop.sources
 sudo rm -f /etc/apt/sources.list.d/signal-xenial.list
-wget -qO- https://updates.signal.org/static/desktop/apt/signal-desktop.sources |
-  sudo tee /etc/apt/sources.list.d/signal-desktop.sources > /dev/null
 
 # 3. Установка
-sudo apt update && sudo apt install -y signal-desktop
+sudo apt update
+sudo apt install -y signal-desktop
