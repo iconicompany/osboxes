@@ -1,13 +1,19 @@
-# NOTE: These instructions only work for 64-bit Debian-based
-# Linux distributions such as Ubuntu, Mint etc.
-cd /tmp
-# 1. Install our official public software signing key:
-wget -O- https://updates.signal.org/desktop/apt/keys.asc | gpg --dearmor > signal-desktop-keyring.gpg
-cat signal-desktop-keyring.gpg | sudo tee /usr/share/keyrings/signal-desktop-keyring.gpg > /dev/null
+#!/bin/bash
+# Signal Desktop из официального репозитория (amd64). Формат deb822 (.sources) — текущая инструкция signal.org.
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 
-# 2. Add our repository to your list of repositories:
-echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/signal-desktop-keyring.gpg] https://updates.signal.org/desktop/apt xenial main' |\
-  sudo tee /etc/apt/sources.list.d/signal-xenial.list
+# 1. Ключ и репозиторий качаем во временный каталог: сбой загрузки не оставит пустых файлов в системе
+wget -qO- https://updates.signal.org/desktop/apt/keys.asc | gpg --dearmor > "$tmp/keyring.gpg"
+wget -qO "$tmp/signal-desktop.sources" https://updates.signal.org/static/desktop/apt/signal-desktop.sources
+grep -q '^URIs:' "$tmp/signal-desktop.sources"
 
-# 3. Update your package database and install Signal:
-sudo apt update && sudo apt install signal-desktop
+# 2. Ставим и убираем старый signal-xenial.list, чтобы не было дубля
+sudo install -m 644 "$tmp/keyring.gpg" /usr/share/keyrings/signal-desktop-keyring.gpg
+sudo install -m 644 "$tmp/signal-desktop.sources" /etc/apt/sources.list.d/signal-desktop.sources
+sudo rm -f /etc/apt/sources.list.d/signal-xenial.list
+
+# 3. Установка
+sudo apt update
+sudo apt install -y signal-desktop
